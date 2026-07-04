@@ -1,0 +1,13 @@
+.DS_Store
+/vendor/
+/composer.lock
+/.phpunit.result.cache
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/coverage/
+/data/
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

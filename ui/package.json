@@ -1,0 +1,8 @@
+{
+    "name": "ui",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "serve": "php -S localhost:8080 -t ."
+    }
+}

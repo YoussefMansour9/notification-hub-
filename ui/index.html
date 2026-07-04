@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Notification Hub</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { margin-bottom: 5px; }
+        .subtitle { color: #666; margin-bottom: 25px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-number { font-size: 36px; font-weight: bold; color: #007bff; }
+        .stat-label { color: #666; font-size: 14px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .card h2 { font-size: 18px; margin-bottom: 20px; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: #444; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        textarea { min-height: 80px; }
+        .channels { display: flex; gap: 15px; margin-top: 5px; flex-wrap: wrap; }
+        .channels label { display: flex; align-items: center; gap: 5px; font-weight: normal; cursor: pointer; }
+        .channels input { width: auto; }
+        button { background: #007bff; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; }
+        .secondary { background: #6c757d; }
+        .secondary:hover { background: #545b62; }
+        .result { margin-top: 15px; padding: 10px; border-radius: 6px; font-size: 14px; }
+        .result.success { background: #d4edda; color: #155724; }
+        .result.error { background: #f8d7da; color: #721c24; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 13px; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; display: inline-block; }
+        .badge.pending { background: #fff3cd; color: #856404; }
+        .badge.sent { background: #d4edda; color: #155724; }
+        .badge.failed { background: #f8d7da; color: #721c24; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .empty { text-align: center; padding: 40px; color: #999; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Notification Hub</h1>
+        <p class="subtitle">Test your notifications end-to-end</p>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="stat-total">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-pending">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-sent">0</div>
+                <div class="stat-label">Sent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-failed">0</div>
+                <div class="stat-label">Failed</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Send Notification</h2>
+                <form id="sendForm">
+                    <div class="form-group">
+                        <label>Recipient ID</label>
+                        <input type="text" id="recipientId" value="user-123" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Template ID</label>
+                        <input type="text" id="templateId" value="welcome-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Subject</label>
+                        <input type="text" id="subject" value="Welcome to Notification Hub" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Body</label>
+                        <textarea id="body" required>Welcome! This is a test notification.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Channels</label>
+                        <div class="channels">
+                            <label><input type="checkbox" name="channel" value="email" checked> Email</label>
+                            <label><input type="checkbox" name="channel" value="sms"> SMS</label>
+                            <label><input type="checkbox" name="channel" value="push"> Push</label>
+                            <label><input type="checkbox" name="channel" value="slack"> Slack</label>
+                        </div>
+                    </div>
+                    <button type="submit" id="sendBtn">Send Notification</button>
+                </form>
+                <div id="sendResult"></div>
+            </div>
+
+            <div class="card">
+                <h2>Recent Deliveries</h2>
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Channel</th><th>Status</th><th>Recipient</th></tr>
+                    </thead>
+                    <tbody id="deliveriesTable">
+                        <tr><td colspan="4" class="empty">Loading...</td></tr>
+                    </tbody>
+                </table>
+                <div class="actions">
+                    <button class="secondary" onclick="refreshData()">Refresh</button>
+                    <button class="secondary" onclick="processNext()">Process Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api';
+
+        async function fetchDeliveries() {
+            try {
+                const res = await fetch(API_URL + '/deliveries');
+                const data = await res.json();
+                if (data.success) renderDeliveries(data.data);
+            } catch (e) { console.error('Fetch error:', e); }
+        }
+
+        function renderDeliveries(deliveries) {
+            const tbody = document.getElementById('deliveriesTable');
+            if (!deliveries || !deliveries.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty">No deliveries. Send one!</td></tr>';
+                return;
+            }
+            tbody.innerHTML = deliveries.map(d => '<tr><td>' + d.id.substring(0,8) + '...</td><td>' + d.channel + '</td><td><span class="badge ' + d.status + '">' + d.status + '</span></td><td>' + d.recipient + '</td></tr>').join('');
+        }
+
+        async function refreshStats() {
+            try {
+                const res = await fetch(API_URL + '/stats');
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('stat-total').textContent = data.stats.total;
+                    document.getElementById('stat-pending').textContent = data.stats.pending;
+                    document.getElementById('stat-sent').textContent = data.stats.sent;
+                    document.getElementById('stat-failed').textContent = data.stats.failed;
+                }
+            } catch (e) { console.error('Stats error:', e); }
+        }
+
+        async function processNext() {
+            try {
+                const res = await fetch(API_URL + '/process', { method: 'POST' });
+                const data = await res.json();
+                showResult('sendResult', data.message || 'Processed', 'success');
+                refreshData();
+            } catch (e) { showResult('sendResult', 'Error: ' + e.message, 'error'); }
+        }
+
+        function showResult(id, message, type) {
+            const el = document.getElementById(id);
+            el.className = 'result ' + type;
+            el.textContent = message;
+            setTimeout(() => { el.className = ''; el.textContent = ''; }, 5000);
+        }
+
+        function refreshData() {
+            fetchDeliveries();
+            refreshStats();
+        }
+
+        document.getElementById('sendForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = true;
+            
+            const channels = Array.from(document.querySelectorAll('input[name="channel"]:checked')).map(cb => cb.value);
+            
+            try {
+                const res = await fetch(API_URL + '/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        notificationId: 'notif-' + Date.now(),
+                        templateId: document.getElementById('templateId').value,
+                        payload: { subject: document.getElementById('subject').value, body: document.getElementById('body').value },
+                        recipientId: document.getElementById('recipientId').value,
+                        channels: channels,
+                        recipientMeta: { email: 'test@example.com', email_enabled: true }
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    showResult('sendResult', 'Notification sent to ' + channels.length + ' channel(s)!', 'success');
+                    refreshData();
+                } else { showResult('sendResult', 'Error: ' + data.error, 'error'); }
+            } catch (e) { showResult('sendResult', 'Error: ' + e.message, 'error'); }
+            
+            btn.disabled = false;
+        });
+
+        refreshData();
+    </script>
+</body>
+</html>
